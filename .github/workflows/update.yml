@@ -28,9 +28,12 @@ jobs:
 
       - name: Check for Helium updates
         id: check_update
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           CURRENT=$(grep -oP 'version = "\K[^"]+' helium.nix)
-          LATEST=$(curl -s https://api.github.com/repos/imputnet/helium-linux/releases/latest | jq -r .tag_name)
+          # Authenticated to avoid rate limits; -f and jq -e fail the step instead of yielding "null".
+          LATEST=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/imputnet/helium-linux/releases/latest | jq -er .tag_name)
           LATEST=$(echo "$LATEST" | sed 's/^v//')
 
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
@@ -47,19 +50,16 @@ jobs:
         run: |
           sed -i "s/version = \"[^\"]*\"/version = \"${{ steps.check_update.outputs.latest }}\"/" helium.nix
 
-      - name: Calculate new hash
+      - name: Update hashes in helium.nix
         if: steps.check_update.outputs.update_needed == 'true'
-        id: hash
         run: |
           VERSION="${{ steps.check_update.outputs.latest }}"
-          URL="https://github.com/imputnet/helium-linux/releases/download/${VERSION}/helium-bin_${VERSION}-1_amd64.deb"
-          HASH=$(nix store prefetch-file --json "$URL" | jq -r .hash)
-          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
-
-      - name: Update hash in helium.nix
-        if: steps.check_update.outputs.update_needed == 'true'
-        run: |
-          sed -i "s|sha256 = \"[^\"]*\"|sha256 = \"${{ steps.hash.outputs.hash }}\"|" helium.nix
+          for pair in x86_64-linux:amd64 aarch64-linux:arm64; do
+            SYSTEM=${pair%%:*}; ARCH=${pair#*:}
+            URL="https://github.com/imputnet/helium-linux/releases/download/${VERSION}/helium-bin_${VERSION}-1_${ARCH}.deb"
+            HASH=$(nix store prefetch-file --json "$URL" | jq -er .hash)
+            sed -i "s|$SYSTEM = \"sha256-[^\"]*\"|$SYSTEM = \"$HASH\"|" helium.nix
+          done
 
       - name: Test build
         if: steps.check_update.outputs.update_needed == 'true'

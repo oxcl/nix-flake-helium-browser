@@ -4,6 +4,7 @@
 , dpkg
 , patchelf
 , makeWrapper
+, makeShellWrapper
 , wrapGAppsHook3
 , makeFontsConf
 , symlinkJoin
@@ -71,16 +72,21 @@
 
 let
   pname = "helium";
-  version = "0.22.7.1";
+  version = "0.23.1.1";
 
   suffix = {
     aarch64-linux = "arm64";
     x86_64-linux = "amd64";
   }.${stdenv.hostPlatform.system} or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
 
+  src-hash = {
+    aarch64-linux = "sha256-qrFh5sA+hjLILBwiNzWyMtkccXVvJUBeSPOKQq/hlTU=";
+    x86_64-linux = "sha256-YsWMtKYhbXzdgNcbKT/F3ssJHFknFvwJ8oQ/s+39ZG8=";
+  }.${stdenv.hostPlatform.system} or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
+
   src = fetchurl {
     url = "https://github.com/imputnet/helium-linux/releases/download/${version}/helium-bin_${version}-1_${suffix}.deb";
-    sha256 = "sha256-K0TtB7suVOz61hq7zfG/cGYu7Am5GZ1VElRWwk27zHU=";
+    sha256 = src-hash;
   };
 
   inherit (lib) optional optionals makeLibraryPath makeSearchPathOutput makeBinPath;
@@ -172,8 +178,7 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     patchelf
     makeWrapper
-    wrapGAppsHook3
-    qt6.wrapQtAppsHook
+    (wrapGAppsHook3.override { makeWrapper = makeShellWrapper; })
     dpkg
     binutils
   ];
