@@ -72,7 +72,7 @@
 
 let
   pname = "helium";
-  version = "0.23.1.1";
+  version = "0.23.3.1";
 
   suffix = {
     aarch64-linux = "arm64";
@@ -80,8 +80,8 @@ let
   }.${stdenv.hostPlatform.system} or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
 
   src-hash = {
-    aarch64-linux = "sha256-qrFh5sA+hjLILBwiNzWyMtkccXVvJUBeSPOKQq/hlTU=";
-    x86_64-linux = "sha256-YsWMtKYhbXzdgNcbKT/F3ssJHFknFvwJ8oQ/s+39ZG8=";
+    aarch64-linux = "sha256-yuLGbuTeKocq+e5QIuot7rnRrSQcDG2S2W8WA4C4Kgw=";
+    x86_64-linux = "sha256-Mz3ntQSCLA7X5umDcWdw0e6mgSIarz8VTS5tJjWZX8o=";
   }.${stdenv.hostPlatform.system} or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
 
   src = fetchurl {
